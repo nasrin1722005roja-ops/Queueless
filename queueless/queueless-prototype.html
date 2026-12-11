@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queueless – Smart Hospital Queue Management System</title>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --emerald: #10b981;
+      --blue: #0284c7;
+      --blue-light: #e0f2fe;
+      --blue-soft: #f0f9ff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, var(--blue-soft) 0%, var(--bg) 260px);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 1px 8px rgba(15, 23, 42, 0.04);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--blue));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.78rem; color: var(--muted); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-group {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover:not(:disabled) { background: #0369a1; }
+    .btn-outline { border-color: var(--border); background: var(--surface); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
+
+    /* Layout */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 20px 48px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 20px;
+    }
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+    .col-4 { grid-column: span 4; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+
+    @media (max-width: 960px) {
+      .col-5, .col-7, .col-4, .col-8 { grid-column: span 12; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-subtitle { font-size: 0.82rem; color: var(--muted); }
+
+    /* Forms */
+    .form-grid { display: grid; gap: 12px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .form-row-2 { grid-template-columns: 1fr; } }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    /* Badges & Pills */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-waiting { background: var(--blue-light); color: var(--blue); }
+    .badge-consult { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-done { background: #f1f5f9; color: #475569; }
+    .badge-priority { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-avail { background: #dcfce7; color: #15803d; }
+    .badge-unavail { background: var(--danger-bg); color: var(--danger); }
+
+    /* Token Highlight Card */
+    .token-hero {
+      background: linear-gradient(135deg, #f0fdfa 0%, var(--blue-soft) 100%);
+      border: 1.5px solid #99f6e4;
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    .token-code {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      letter-spacing: 0.02em;
+    }
+    .token-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 560px) { .token-metrics { grid-template-columns: 1fr; } }
+    .metric-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .metric-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .metric-val { font-size: 1.15rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    /* Alert Banner */
+    .alert-banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      animation: pulseBorder 2s infinite;
+    }
+    .alert-approaching {
+      background: #ecfdf5;
+      border: 1.5px solid var(--emerald);
+      color: #065f46;
+    }
+    .alert-paused {
+      background: var(--warning-bg);
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+    }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25); }
+      50% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+    }
+
+    /* Doctor Cards */
+    .doctor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .doctor-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .doctor-card.unavail { background: #fffafb; border-color: #fecaca; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card .num { font-size: 1.6rem; font-weight: 800; color: var(--primary-dark); }
+    .kpi-card .lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+    /* Admin Login */
+    .pin-box {
+      max-width: 400px;
+      margin: 48px auto;
+      text-align: center;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+      margin-right: 4px;
+      animation: blink 1.6s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .hidden { display: none !important; }
+    .text-muted { color: var(--muted); font-size: 0.82rem; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .error-msg { color: var(--danger); font-size: 0.82rem; font-weight: 600; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">Q+</div>
+        <div>
+          <h1>Queueless</h1>
+          <p>Smart Hospital Queue Management System</p>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <span class="text-muted" id="liveClock">
+          <span class="live-dot"></span>Live Sync (5s)
+        </span>
+        <div class="tab-group" role="tablist">
+          <button class="tab-btn active" id="tabPatient" onclick="switchView('patient')">Patient Portal</button>
+          <button class="tab-btn" id="tabAdmin" onclick="switchView('admin')">Admin Dashboard</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetDemo()" title="Reset sample data">Reset Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== PATIENT PORTAL ==================== -->
+    <section id="patientView">
+      <div class="grid-2">
+        <!-- Left: Patient Registration -->
+        <div class="col-5">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Patient Check-In</h2>
+                <p class="card-subtitle">Register to receive your unique queue token & live wait time</p>
+              </div>
+            </div>
+
+            <form id="patientForm" class="form-grid" onsubmit="handlePatientRegister(event)">
+              <div>
+                <label for="pName">Full Name *</label>
+                <input id="pName" type="text" placeholder="e.g., Aarav Sharma" required />
+              </div>
+
+              <div class="form-row-2">
+                <div>
+                  <label for="pAge">Age *</label>
+                  <input id="pAge" type="number" min="0" max="120" placeholder="e.g., 32" required />
+                </div>
+                <div>
+                  <label for="pPhone">Phone Number *</label>
+                  <input id="pPhone" type="tel" placeholder="e.g., 9876543210" required />
+                </div>
+              </div>
+
+              <div>
+                <label for="pIssue">Health Issue *</label>
+                <select id="pIssue" required>
+                  <option value="Fever">Fever (8 min)</option>
+                  <option value="Headache">Headache (10 min)</option>
+                  <option value="Fracture">Fracture (45 min)</option>
+                  <option value="Minor Injury">Minor Injury (15 min)</option>
+                  <option value="General Checkup">General Checkup (10 min)</option>
+                  <option value="Other">Other / Custom Issue (15 min)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="pNotes">Symptom Notes / Description (Optional)</label>
+                <textarea id="pNotes" rows="2" placeholder="Briefly describe symptoms or severity..."></textarea>
+              </div>
+
+              <div>
+                <label for="pDoctor">Preferred Doctor</label>
+                <select id="pDoctor"></select>
+              </div>
+
+              <div id="regError" class="error-msg hidden"></div>
+
+              <button type="submit" class="btn btn-primary" style="padding: 11px 16px; font-size: 0.95rem;">
+                Generate Queue Token
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right: Token Tracker & Alerts -->
+        <div class="col-7">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Token Tracker</h2>
+                <p class="card-subtitle">Check any token status anytime & get turn-approaching alerts</p>
+              </div>
+              <label style="display:flex; align-items:center; gap:6px; margin:0; font-size:0.8rem; cursor:pointer;">
+                <input type="checkbox" id="chimeToggle" style="width:auto;" checked />
+                Sound Alert (&le; 2 ahead)
+              </label>
+            </div>
+
+            <div class="flex-row">
+              <input id="lookupInput" type="text" placeholder="Enter token (e.g., Q-002)" style="max-width: 240px; text-transform: uppercase;" />
+              <button class="btn btn-blue" onclick="lookupToken()">Check Status</button>
+              <span class="text-muted" id="quickTokenLinks"></span>
+            </div>
+
+            <div id="tokenResultArea" class="mt-3"></div>
+          </div>
+
+          <!-- Doctors Availability Summary -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Doctors & Queue Load</h2>
+                <p class="card-subtitle">Per-doctor queues recalculate automatically</p>
+              </div>
+            </div>
+            <div class="doctor-grid" id="patientDoctorCards"></div>
+          </div>
+        </div>
+
+        <!-- Bottom: Live Public Queue Board -->
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Hospital Queue</h2>
+                <p class="card-subtitle">Real-time order per doctor (completed patients excluded from wait calculations)</p>
+              </div>
+              <select id="publicDoctorFilter" style="max-width: 220px;" onchange="renderAll()">
+                <option value="all">All Doctors</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Token</th>
+                    <th>Assigned Doctor</th>
+                    <th>Health Issue</th>
+                    <th>Duration</th>
+                    <th>Status</th>
+                    <th>Patients Ahead</th>
+                    <th>Est. Wait</th>
+                  </tr>
+                </thead>
+                <tbody id="publicQueueBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <section id="adminView" class="hidden">
+      <!-- PIN Gate -->
+      <div id="adminLoginGate" class="card pin-box">
+        <div class="brand-icon" style="margin: 0 auto 12px;">Q+</div>
+        <h2>Admin Dashboard Login</h2>
+        <p class="text-muted mt-2">Enter staff passcode to manage queues and doctors.</p>
+        <p class="badge badge-waiting mt-2">Demo PIN: 1234</p>
+        <form onsubmit="handleAdminLogin(event)" class="mt-4 form-grid">
+          <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Enter PIN (1234)" required style="text-align:center; font-size:1.1rem; letter-spacing:0.2em;" />
+          <div id="pinError" class="error-msg hidden"></div>
+          <button type="submit" class="btn btn-primary">Unlock Admin Dashboard</button>
+        </form>
+      </div>
+
+      <!-- Authenticated Admin Content -->
+      <div id="adminContent" class="hidden">
+        <div class="flex-row" style="justify-content: space-between; margin-bottom: 16px;">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:800;">Hospital Operations Dashboard</h2>
+            <p class="text-muted">Changes immediately recalculate all per-doctor estimated waiting times.</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="adminLogout()">Lock Admin</button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid" id="adminKpis"></div>
+
+        <div class="grid-2">
+          <!-- Doctor Management -->
+          <div class="col-4">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Manage Doctors</h3>
+              </div>
+              <form onsubmit="handleAddDoctor(event)" class="form-grid" style="margin-bottom: 16px;">
+                <input id="dName" type="text" placeholder="Doctor Name (e.g., Dr. Kavita Rao)" required />
+                <div class="flex-row">
+                  <input id="dSpec" type="text" placeholder="Specialty (e.g., General Medicine)" required />
+                  <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;">+ Add</button>
+                </div>
+              </form>
+              <div id="adminDoctorList" class="form-grid"></div>
+            </div>
+          </div>
+
+          <!-- Queue Management -->
+          <div class="col-8">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Queue Control Center</h3>
+                  <p class="card-subtitle">Update status, prioritize, reorder, or reassign doctors</p>
+                </div>
+                <div class="flex-row">
+                  <select id="adminDoctorFilter" style="width:auto;" onchange="renderAll()">
+                    <option value="all">All Doctors</option>
+                  </select>
+                  <select id="adminStatusFilter" style="width:auto;" onchange="renderAll()">
+                    <option value="active">Active (Waiting & In Consult)</option>
+                    <option value="all">All Statuses</option>
+                    <option value="Waiting">Waiting Only</option>
+                    <option value="In Consultation">In Consultation Only</option>
+                    <option value="Completed">Completed Only</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Quick Walk-in Add -->
+              <form onsubmit="handleAdminAddPatient(event)" class="flex-row" style="background:var(--bg); padding:10px; border-radius:10px; margin-bottom:14px; border:1px solid var(--border);">
+                <input id="aName" type="text" placeholder="Walk-in Name" style="flex:1; min-width:130px;" required />
+                <input id="aAge" type="number" min="0" max="120" placeholder="Age" style="width:72px;" required />
+                <input id="aPhone" type="tel" placeholder="Phone" style="width:120px;" required />
+                <select id="aIssue" style="width:150px;">
+                  <option value="Fever">Fever (8m)</option>
+                  <option value="Headache">Headache (10m)</option>
+                  <option value="Fracture">Fracture (45m)</option>
+                  <option value="Minor Injury">Minor Injury (15m)</option>
+                  <option value="General Checkup">General Checkup (10m)</option>
+                  <option value="Other">Other (15m)</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">+ Walk-In</button>
+              </form>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Token & Patient</th>
+                      <th>Issue</th>
+                      <th>Doctor</th>
+                      <th>Status & Wait</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminQueueBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==================== RULE-BASED DURATIONS ====================
+    const ISSUE_DURATIONS = {
+      "Fever": 8,
+      "Headache": 10,
+      "Fracture": 45,
+      "Minor Injury": 15,
+      "General Checkup": 10,
+      "Other": 15
+    };
+
+    const STORAGE_KEY = "queueless_prototype_v1";
+    let isAdminUnlocked = false;
+    let activeTokenCode = null;
+    let lastAlertedKey = "";
+
+    // ==================== INITIAL SEED DATA ====================
+    function createSeedState() {
+      const now = Date.now();
+      return {
+        nextTokenNum: 6,
+        nextDocId: 4,
+        nextPatientId: 6,
+        doctors: [
+          { id: 1, name: "Dr. Ananya Mehta", specialty: "General Medicine", is_available: true },
+          { id: 2, name: "Dr. Rohan Verma", specialty: "Orthopedics & Trauma", is_available: true },
+          { id: 3, name: "Dr. Priya Nair", specialty: "Internal Medicine", is_available: true }
+        ],
+        patients: [
+          {
+            id: 1, token: "Q-001", name: "Vikram Patel", age: 41, phone: "9811122233",
+            issue_type: "Fever", issue_description: "High fever since morning",
+            duration_minutes: 8, doctor_id: 1, status: "In Consultation",
+            is_priority: false, queue_position: 1,
+            created_at: now - 15 * 60000, consultation_started_at: now - 3 * 60000, completed_at: null
+          },
+          {
+            id: 2, token: "Q-002", name: "Meera Joshi", age: 27, phone: "9822233344",
+            issue_type: "Headache", issue_description: "Migraine",
+            duration_minutes: 10, doctor_id: 1, status: "Waiting",
+            is_priority: false, queue_position: 2,
+            created_at: now - 12 * 60000, consultation_started_at: null, completed_at: null
+          },
+          {
+            id: 3, token: "Q-003", name: "Kabir Singh", age: 35, phone: "9833344455",
+            issue_type: "Minor Injury", issue_description: "Sprained wrist",
+            duration_minutes: 15, doctor_id: 1, status: "Waiting",
+            is_priority: false, queue_position: 3,
+            created_at: now - 9 * 60000, consultation_started_at: null, completed_at: null
+          },
+          {
+            id: 4, token: "Q-004", name: "Sonia Kapoor", age: 52, phone: "9844455566",
+            issue_type: "Fracture", issue_description: "Left ankle fracture",
+            duration_minutes: 45, doctor_id: 2, status: "In Consultation",
+            is_priority: true, queue_position: 1,
+            created_at: now - 20 * 60000, consultation_started_at: now - 10 * 60000, completed_at: null
+          },
+          {
+            id: 5, token: "Q-005", name: "Devika Menon", age: 29, phone: "9855566677",
+            issue_type: "General Checkup", issue_description: "Routine checkup",
+            duration_minutes: 10, doctor_id: 3, status: "Waiting",
+            is_priority: false, queue_position: 1,
+            created_at: now - 5 * 60000, consultation_started_at: null, completed_at: null
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      const seed = createSeedState();
+      saveState(seed);
+      return seed;
+    }
+
+    function saveState(s = state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    }
+
+    let state = loadState();
+    activeTokenCode = state.patients.find(p => p.status === "Waiting")?.token || state.patients[0]?.token || null;
+
+    // ==================== QUEUE & WAIT-TIME ENGINE ====================
+    function getDoctorById(id) {
+      return state.doctors.find(d => d.id === Number(id));
+    }
+
+    function sortWaitingQueue(a, b) {
+      if (a.is_priority !== b.is_priority) return a.is_priority ? -1 : 1;
+      if (a.queue_position !== b.queue_position) return a.queue_position - b.queue_position;
+      return a.id - b.id;
+    }
+
+    function getInConsultationRemaining(patient, now = Date.now()) {
+      if (!patient || patient.status !== "In Consultation") return 0;
+      const started = patient.consultation_started_at || now;
+      const elapsedMin = Math.floor((now - started) / 60000);
+      return Math.max(1, patient.duration_minutes - elapsedMin);
+    }
+
+    function computeEnrichedPatients(now = Date.now()) {
+      const enrichedMap = new Map();
+
+      for (const doc of state.doctors) {
+        const docPatients = state.patients.filter(p => p.doctor_id === doc.id);
+        const inConsult = docPatients.find(p => p.status === "In Consultation");
+        const waiting = docPatients.filter(p => p.status === "Waiting").sort(sortWaitingQueue);
+        const completed = docPatients.filter(p => p.status === "Completed");
+
+        let runningWait = inConsult ? getInConsultationRemaining(inConsult, now) : 0;
+
+        if (inConsult) {
+          enrichedMap.set(inConsult.id, {
+            ...inConsult,
+            doctor: doc,
+            patients_ahead: 0,
+            estimated_wait_minutes: 0,
+            remaining_minutes: runningWait
+          });
+        }
+
+        waiting.forEach((p, idx) => {
+          const aheadCount = idx + (inConsult ? 1 : 0);
+          enrichedMap.set(p.id, {
+            ...p,
+            doctor: doc,
+            patients_ahead: aheadCount,
+            estimated_wait_minutes: runningWait,
+            remaining_minutes: p.duration_minutes
+          });
+          runningWait += p.duration_minutes;
+        });
+
+        completed.forEach(p => {
+          enrichedMap.set(p.id, {
+            ...p,
+            doctor: doc,
+            patients_ahead: 0,
+            estimated_wait_minutes: 0,
+            remaining_minutes: 0
+          });
+        });
+      }
+
+      return state.patients.map(p => enrichedMap.get(p.id));
+    }
+
+    function getDoctorQueueSummary(docId, enriched) {
+      const doc = getDoctorById(docId);
+      const list = enriched.filter(p => p.doctor_id === docId);
+      const inConsult = list.find(p => p.status === "In Consultation");
+      const waiting = list.filter(p => p.status === "Waiting").sort(sortWaitingQueue);
+      let nextWait = inConsult ? inConsult.remaining_minutes : 0;
+      waiting.forEach(w => { nextWait += w.duration_minutes; });
+      return {
+        doctor: doc,
+        inConsult,
+        waitingCount: waiting.length,
+        nextWaitMinutes: nextWait
+      };
+    }
+
+    function pickBestAvailableDoctor(enriched) {
+      const available = state.doctors.filter(d => d.is_available);
+      if (available.length === 0) return null;
+      let best = available[0];
+      let bestWait = Infinity;
+      for (const d of available) {
+        const sum = getDoctorQueueSummary(d.id, enriched);
+        if (sum.nextWaitMinutes < bestWait) {
+          bestWait = sum.nextWaitMinutes;
+          best = d;
+        }
+      }
+      return best;
+    }
+
+    // ==================== AUDIO CHIME ====================
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (_) {}
+    }
+
+    // ==================== PATIENT ACTIONS ====================
+    function handlePatientRegister(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("regError");
+      errEl.classList.add("hidden");
+
+      const name = document.getElementById("pName").value.trim();
+      const age = Number(document.getElementById("pAge").value);
+      const phone = document.getElementById("pPhone").value.trim();
+      const issue_type = document.getElementById("pIssue").value;
+      const issue_description = document.getElementById("pNotes").value.trim();
+      const selectedDoc = document.getElementById("pDoctor").value;
+
+      if (!name || !phone || isNaN(age) || age < 0 || age > 120) {
+        errEl.textContent = "Please provide a valid name, age (0–120), and phone number.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const enriched = computeEnrichedPatients();
+      let doctorId = selectedDoc === "auto"
+        ? pickBestAvailableDoctor(enriched)?.id
+        : Number(selectedDoc);
+
+      if (!doctorId) {
+        errEl.textContent = "No doctors are currently available. Please ask staff to enable a doctor.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const token = "Q-" + String(state.nextTokenNum++).padStart(3, "0");
+      const maxPos = state.patients
+        .filter(p => p.doctor_id === doctorId && p.status === "Waiting")
+        .reduce((m, p) => Math.max(m, p.queue_position), 0);
+
+      const newPatient = {
+        id: state.nextPatientId++,
+        token,
+        name,
+        age,
+        phone,
+        issue_type,
+        issue_description,
+        duration_minutes: ISSUE_DURATIONS[issue_type] || 15,
+        doctor_id: doctorId,
+        status: "Waiting",
+        is_priority: false,
+        queue_position: maxPos + 1,
+        created_at: Date.now(),
+        consultation_started_at: null,
+        completed_at: null
+      };
+
+      state.patients.push(newPatient);
+      saveState();
+
+      activeTokenCode = token;
+      document.getElementById("lookupInput").value = token;
+      e.target.reset();
+      renderAll();
+    }
+
+    function lookupToken(code) {
+      const val = (code || document.getElementById("lookupInput").value || "").trim().toUpperCase();
+      if (!val) return;
+      activeTokenCode = val;
+      renderAll();
+    }
+
+    // ==================== ADMIN ACTIONS ====================
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const err = document.getElementById("pinError");
+      if (pin === "1234") {
+        isAdminUnlocked = true;
+        err.classList.add("hidden");
+        document.getElementById("adminPinInput").value = "";
+        renderAll();
+      } else {
+        err.textContent = "Invalid PIN. Try demo PIN: 1234";
+        err.classList.remove("hidden");
+      }
+    }
+
+    function adminLogout() {
+      isAdminUnlocked = false;
+      renderAll();
+    }
+
+    function handleAddDoctor(e) {
+      e.preventDefault();
+      const name = document.getElementById("dName").value.trim();
+      const specialty = document.getElementById("dSpec").value.trim();
+      if (!name || !specialty) return;
+      state.doctors.push({
+        id: state.nextDocId++,
+        name,
+        specialty,
+        is_available: true
+      });
+      saveState();
+      e.target.reset();
+      renderAll();
+    }
+
+    function toggleDoctorAvailability(docId) {
+      const doc = getDoctorById(docId);
+      if (!doc) return;
+      doc.is_available = !doc.is_available;
+      saveState();
+      renderAll();
+    }
+
+    function handleAdminAddPatient(e) {
+      e.preventDefault();
+      const name = document.getElementById("aName").value.trim();
+      const age = Number(document.getElementById("aAge").value);
+      const phone = document.getElementById("aPhone").value.trim();
+      const issue_type = document.getElementById("aIssue").value;
+      if (!name || !phone || isNaN(age) || age < 0 || age > 120) return;
+
+      const enriched = computeEnrichedPatients();
+      const bestDoc = pickBestAvailableDoctor(enriched) || state.doctors[0];
+      if (!bestDoc) return;
+
+      const token = "Q-" + String(state.nextTokenNum++).padStart(3, "0");
+      const maxPos = state.patients
+        .filter(p => p.doctor_id === bestDoc.id && p.status === "Waiting")
+        .reduce((m, p) => Math.max(m, p.queue_position), 0);
+
+      state.patients.push({
+        id: state.nextPatientId++,
+        token, name, age, phone, issue_type,
+        issue_description: "Walk-in registration",
+        duration_minutes: ISSUE_DURATIONS[issue_type] || 15,
+        doctor_id: bestDoc.id,
+        status: "Waiting",
+        is_priority: false,
+        queue_position: maxPos + 1,
+        created_at: Date.now(),
+        consultation_started_at: null,
+        completed_at: null
+      });
+      saveState();
+      e.target.reset();
+      renderAll();
+    }
+
+    function setPatientStatus(patientId, newStatus) {
+      const p = state.patients.find(x => x.id === patientId);
+      if (!p) return;
+
+      if (newStatus === "In Consultation") {
+        // Complete any existing In Consultation patient for the same doctor
+        state.patients.forEach(other => {
+          if (other.doctor_id === p.doctor_id && other.status === "In Consultation" && other.id !== p.id) {
+            other.status = "Completed";
+            other.completed_at = Date.now();
+          }
+        });
+        p.status = "In Consultation";
+        p.consultation_started_at = Date.now();
+        p.completed_at = null;
+      } else if (newStatus === "Completed") {
+        p.status = "Completed";
+        p.completed_at = Date.now();
+      } else if (newStatus === "Waiting") {
+        p.status = "Waiting";
+        p.consultation_started_at = null;
+        p.completed_at = null;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function togglePriority(patientId) {
+      const p = state.patients.find(x => x.id === patientId);
+      if (!p || p.status !== "Waiting") return;
+      p.is_priority = !p.is_priority;
+      saveState();
+      renderAll();
+    }
+
+    function movePatient(patientId, direction) {
+      const p = state.patients.find(x => x.id === patientId);
+      if (!p || p.status !== "Waiting") return;
+      const peers = state.patients
+        .filter(x => x.doctor_id === p.doctor_id && x.status === "Waiting")
+        .sort(sortWaitingQueue);
+
+      const idx = peers.findIndex(x => x.id === p.id);
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= peers.length) return;
+
+      const swap = peers[targetIdx];
+      const tempPos = p.queue_position;
+      p.queue_position = swap.queue_position;
+      swap.queue_position = tempPos;
+
+      // Ensure priority matches if moved across boundary
+      if (p.is_priority !== swap.is_priority) {
+        p.is_priority = swap.is_priority;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function reassignDoctor(patientId, newDocId) {
+      const p = state.patients.find(x => x.id === patientId);
+      if (!p || p.status === "Completed") return;
+      const docId = Number(newDocId);
+      const maxPos = state.patients
+        .filter(x => x.doctor_id === docId && x.status === "Waiting")
+        .reduce((m, x) => Math.max(m, x.queue_position), 0);
+      p.doctor_id = docId;
+      p.queue_position = maxPos + 1;
+      saveState();
+      renderAll();
+    }
+
+    function removePatient(patientId) {
+      state.patients = state.patients.filter(x => x.id !== patientId);
+      saveState();
+      renderAll();
+    }
+
+    function resetDemo() {
+      state = createSeedState();
+      saveState();
+      activeTokenCode = "Q-002";
+      document.getElementById("lookupInput").value = "Q-002";
+      renderAll();
+    }
+
+    // ==================== VIEW SWITCHING & RENDERING ====================
+    function switchView(view) {
+      document.getElementById("patientView").classList.toggle("hidden", view !== "patient");
+      document.getElementById("adminView").classList.toggle("hidden", view !== "admin");
+      document.getElementById("tabPatient").classList.toggle("active", view === "patient");
+      document.getElementById("tabAdmin").classList.toggle("active", view === "admin");
+      renderAll();
+    }
+
+    function statusBadge(status) {
+      if (status === "Waiting") return `<span class="badge badge-waiting">Waiting</span>`;
+      if (status === "In Consultation") return `<span class="badge badge-consult">In Consultation</span>`;
+      return `<span class="badge badge-done">Completed</span>`;
+    }
+
+    function renderAll() {
+      const now = Date.now();
+      const enriched = computeEnrichedPatients(now);
+
+      // Update Doctor Selectors
+      const pDocSelect = document.getElementById("pDoctor");
+      const prevPDoc = pDocSelect.value || "auto";
+      pDocSelect.innerHTML = `<option value="auto">Auto-Assign (Shortest Available Queue)</option>` +
+        state.doctors.map(d => {
+          const sum = getDoctorQueueSummary(d.id, enriched);
+          const statusTxt = d.is_available ? `~${sum.nextWaitMinutes}m wait` : "Unavailable";
+          return `<option value="${d.id}" ${!d.is_available ? "disabled" : ""}>${d.name} (${d.specialty}) – ${statusTxt}</option>`;
+        }).join("");
+      if ([...pDocSelect.options].some(o => o.value === prevPDoc)) pDocSelect.value = prevPDoc;
+
+      const pubFilter = document.getElementById("publicDoctorFilter");
+      const admFilter = document.getElementById("adminDoctorFilter");
+      const prevPub = pubFilter.value || "all";
+      const prevAdm = admFilter.value || "all";
+      const docOpts = `<option value="all">All Doctors</option>` +
+        state.doctors.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+      pubFilter.innerHTML = docOpts;
+      admFilter.innerHTML = docOpts;
+      pubFilter.value = prevPub;
+      admFilter.value = prevAdm;
+
+      // Quick token pills
+      const activeTokens = enriched.filter(p => p.status !== "Completed").slice(0, 4);
+      document.getElementById("quickTokenLinks").innerHTML = activeTokens.length
+        ? "Try: " + activeTokens.map(p =>
+            `<button class="btn btn-outline btn-sm" onclick="lookupToken('${p.token}')">${p.token}</button>`
+          ).join(" ")
+        : "";
+
+      renderTokenTracker(enriched);
+      renderPatientDoctorCards(enriched);
+      renderPublicQueue(enriched);
+      renderAdminDashboard(enriched);
+    }
+
+    function renderTokenTracker(enriched) {
+      const area = document.getElementById("tokenResultArea");
+      const target = enriched.find(p => p.token.toUpperCase() === (activeTokenCode || "").toUpperCase());
+
+      if (!target) {
+        area.innerHTML = `<div class="text-muted" style="padding:16px; background:var(--bg); border-radius:10px;">
+          No token selected or token not found. Register on the left or enter a valid token above.
+        </div>`;
+        return;
+      }
+
+      let alertHtml = "";
+      if (target.status === "Waiting" && !target.doctor?.is_available) {
+        alertHtml = `<div class="alert-banner alert-paused">
+          <span>Doctor Unavailable – Queue Paused. Staff can reassign you or resume shortly.</span>
+        </div>`;
+      } else if (target.status === "Waiting" && target.patients_ahead <= 2) {
+        alertHtml = `<div class="alert-banner alert-approaching">
+          <span>Turn Approaching! Only ${target.patients_ahead} patient(s) ahead of you. Please be ready.</span>
+        </div>`;
+        const key = `${target.token}-${target.status}-${target.patients_ahead}`;
+        if (key !== lastAlertedKey && document.getElementById("chimeToggle").checked) {
+          lastAlertedKey = key;
+          playChime();
+        }
+      } else if (target.status === "In Consultation") {
+        alertHtml = `<div class="alert-banner alert-approaching">
+          <span>It's your turn! You are currently In Consultation with ${target.doctor?.name}.</span>
+        </div>`;
+      }
+
+      const waitDisplay = target.status === "Completed"
+        ? "Done"
+        : target.status === "In Consultation"
+          ? "Now"
+          : `${target.estimated_wait_minutes} min`;
+
+      area.innerHTML = `
+        ${alertHtml}
+        <div class="token-hero">
+          <div class="flex-row" style="justify-content:space-between;">
+            <div>
+              <div class="text-muted">Queue Token</div>
+              <div class="token-code">${target.token}</div>
+              <div style="font-weight:700; margin-top:2px;">${target.name} &bull; ${target.issue_type} (${target.duration_minutes}m)</div>
+              ${target.issue_description ? `<div class="text-muted">${target.issue_description}</div>` : ""}
+            </div>
+            <div style="text-align:right;">
+              ${statusBadge(target.status)}
+              ${target.is_priority ? `<div class="mt-2"><span class="badge badge-priority">Priority</span></div>` : ""}
+            </div>
+          </div>
+
+          <div class="token-metrics">
+            <div class="metric-box">
+              <div class="metric-label">Estimated Wait</div>
+              <div class="metric-val" style="color:var(--primary-dark);">${waitDisplay}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Patients Ahead</div>
+              <div class="metric-val">${target.patients_ahead}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Assigned Doctor</div>
+              <div class="metric-val" style="font-size:0.95rem;">${target.doctor?.name || "—"}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPatientDoctorCards(enriched) {
+      const container = document.getElementById("patientDoctorCards");
+      container.innerHTML = state.doctors.map(d => {
+        const sum = getDoctorQueueSummary(d.id, enriched);
+        return `
+          <div class="doctor-card ${d.is_available ? "" : "unavail"}">
+            <div class="flex-row" style="justify-content:space-between;">
+              <strong style="font-size:0.95rem;">${d.name}</strong>
+              <span class="badge ${d.is_available ? "badge-avail" : "badge-unavail"}">
+                ${d.is_available ? "Available" : "Unavailable"}
+              </span>
+            </div>
+            <div class="text-muted">${d.specialty}</div>
+            <div style="font-size:0.82rem; margin-top:4px;">
+              <div><strong>In Consultation:</strong> ${sum.inConsult ? `${sum.inConsult.token} (~${sum.inConsult.remaining_minutes}m left)` : "None"}</div>
+              <div><strong>Waiting:</strong> ${sum.waitingCount} &bull; <strong>New Wait:</strong> ~${sum.nextWaitMinutes}m</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPublicQueue(enriched) {
+      const filterDoc = document.getElementById("publicDoctorFilter").value;
+      const rows = enriched
+        .filter(p => p.status !== "Completed")
+        .filter(p => filterDoc === "all" || p.doctor_id === Number(filterDoc))
+        .sort((a, b) => {
+          if (a.doctor_id !== b.doctor_id) return a.doctor_id - b.doctor_id;
+          if (a.status === "In Consultation" && b.status !== "In Consultation") return -1;
+          if (b.status === "In Consultation" && a.status !== "In Consultation") return 1;
+          return sortWaitingQueue(a, b);
+        });
+
+      const tbody = document.getElementById("publicQueueBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-muted" style="text-align:center; padding:20px;">No active patients in queue.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(p => `
+        <tr>
+          <td>
+            <strong>${p.token}</strong>
+            ${p.is_priority ? `<span class="badge badge-priority" style="margin-left:4px;">Priority</span>` : ""}
+          </td>
+          <td>
+            ${p.doctor?.name || "—"}
+            ${!p.doctor?.is_available ? `<span class="badge badge-unavail" style="margin-left:4px;">Paused</span>` : ""}
+          </td>
+          <td>${p.issue_type}</td>
+          <td>${p.duration_minutes} min</td>
+          <td>${statusBadge(p.status)}</td>
+          <td>${p.status === "In Consultation" ? "0 (Serving)" : p.patients_ahead}</td>
+          <td><strong>${p.status === "In Consultation" ? `~${p.remaining_minutes}m left` : `${p.estimated_wait_minutes} min`}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAdminDashboard(enriched) {
+      document.getElementById("adminLoginGate").classList.toggle("hidden", isAdminUnlocked);
+      document.getElementById("adminContent").classList.toggle("hidden", !isAdminUnlocked);
+      if (!isAdminUnlocked) return;
+
+      const waitingCount = enriched.filter(p => p.status === "Waiting").length;
+      const consultCount = enriched.filter(p => p.status === "In Consultation").length;
+      const doneCount = enriched.filter(p => p.status === "Completed").length;
+      const availDocs = state.doctors.filter(d => d.is_available).length;
+
+      document.getElementById("adminKpis").innerHTML = `
+        <div class="kpi-card"><div class="num">${waitingCount}</div><div class="lbl">Waiting Patients</div></div>
+        <div class="kpi-card"><div class="num">${consultCount}</div><div class="lbl">In Consultation</div></div>
+        <div class="kpi-card"><div class="num">${doneCount}</div><div class="lbl">Completed</div></div>
+        <div class="kpi-card"><div class="num">${availDocs} / ${state.doctors.length}</div><div class="lbl">Doctors Available</div></div>
+      `;
+
+      // Admin Doctor List
+      document.getElementById("adminDoctorList").innerHTML = state.doctors.map(d => {
+        const sum = getDoctorQueueSummary(d.id, enriched);
+        return `
+          <div class="doctor-card ${d.is_available ? "" : "unavail"}">
+            <div class="flex-row" style="justify-content:space-between;">
+              <div>
+                <strong>${d.name}</strong>
+                <div class="text-muted">${d.specialty} &bull; ${sum.waitingCount} waiting</div>
+              </div>
+              <button class="btn btn-sm ${d.is_available ? "btn-outline" : "btn-primary"}" onclick="toggleDoctorAvailability(${d.id})">
+                ${d.is_available ? "Set Unavailable" : "Set Available"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Admin Queue Table
+      const docFilter = document.getElementById("adminDoctorFilter").value;
+      const stFilter = document.getElementById("adminStatusFilter").value;
+
+      const rows = enriched
+        .filter(p => docFilter === "all" || p.doctor_id === Number(docFilter))
+        .filter(p => {
+          if (stFilter === "all") return true;
+          if (stFilter === "active") return p.status !== "Completed";
+          return p.status === stFilter;
+        })
+        .sort((a, b) => {
+          const order = { "In Consultation": 0, "Waiting": 1, "Completed": 2 };
+          if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+          if (a.doctor_id !== b.doctor_id) return a.doctor_id - b.doctor_id;
+          return sortWaitingQueue(a, b);
+        });
+
+      const tbody = document.getElementById("adminQueueBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-muted" style="text-align:center; padding:20px;">No patients match the selected filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(p => {
+        const docSelect = `<select style="padding:4px 8px; font-size:0.78rem; width:auto;" onchange="reassignDoctor(${p.id}, this.value)" ${p.status === "Completed" ? "disabled" : ""}>
+          ${state.doctors.map(d => `<option value="${d.id}" ${d.id === p.doctor_id ? "selected" : ""}>${d.name}</option>`).join("")}
+        </select>`;
+
+        const waitInfo = p.status === "Completed"
+          ? "Completed"
+          : p.status === "In Consultation"
+            ? `~${p.remaining_minutes}m remaining`
+            : `${p.estimated_wait_minutes} min (${p.patients_ahead} ahead)`;
+
+        return `
+          <tr>
+            <td>
+              <div><strong>${p.token}</strong> – ${p.name} ${p.is_priority ? `<span class="badge badge-priority">Priority</span>` : ""}</div>
+              <div class="text-muted">Age ${p.age} &bull; ${p.phone}</div>
+            </td>
+            <td>
+              <div><strong>${p.issue_type}</strong> (${p.duration_minutes}m)</div>
+              ${p.issue_description ? `<div class="text-muted">${p.issue_description}</div>` : ""}
+            </td>
+            <td>${docSelect}</td>
+            <td>
+              <div>${statusBadge(p.status)}</div>
+              <div class="text-muted mt-2">${waitInfo}</div>
+            </td>
+            <td>
+              <div class="flex-row">
+                ${p.status === "Waiting" ? `<button class="btn btn-primary btn-sm" onclick="setPatientStatus(${p.id}, 'In Consultation')">Start</button>` : ""}
+                ${p.status === "In Consultation" ? `<button class="btn btn-blue btn-sm" onclick="setPatientStatus(${p.id}, 'Completed')">Complete</button>` : ""}
+                ${p.status === "Completed" ? `<button class="btn btn-outline btn-sm" onclick="setPatientStatus(${p.id}, 'Waiting')">Re-queue</button>` : ""}
+                ${p.status === "Waiting" ? `
+                  <button class="btn btn-outline btn-sm" onclick="togglePriority(${p.id})" title="Toggle Priority">${p.is_priority ? "Unstar" : "Prioritize"}</button>
+                  <button class="btn btn-outline btn-sm" onclick="movePatient(${p.id}, -1)" title="Move Up">&uarr;</button>
+                  <button class="btn btn-outline btn-sm" onclick="movePatient(${p.id}, 1)" title="Move Down">&darr;</button>
+                ` : ""}
+                <button class="btn btn-danger btn-sm" onclick="removePatient(${p.id})">Remove</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // ==================== AUTO-POLLING (5 SECONDS) ====================
+    renderAll();
+    setInterval(renderAll, 5000);
+  </script>
+</body>
+</html>
